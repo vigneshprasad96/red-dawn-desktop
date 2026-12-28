@@ -1,5 +1,6 @@
-//! How much is unread in Microsoft Teams. It does not use the notifications of Windows, but its buttons say
-//! the number for those who have the screen read out to them. Nothing but these two buttons is looked at.
+//! How many chats are unread in Microsoft Teams. It does not use the notifications of Windows, but its list of
+//! chats says which are unread, for those who have the screen read out to them. Only the number is kept: the
+//! labels of the list are looked at for their first word and forgotten.
 use crate::util::{id, thread};
 use crate::Post;
 use std::time::Duration;
@@ -12,8 +13,6 @@ use windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
 /// What Teams calls itself, for when its window is put away.
 pub const APP: &str = "MSTeams_8wekyb3d8bbwe!MSTeams";
 const CLASS: PCWSTR = w!("TeamsWebView");
-/// The buttons for the chats and the activity, the same in every language.
-const BUTTONS: [&str; 2] = ["3b64df9d-7e97-4d9c-ac5c-2e0a5d8e6f40", "14d6962d-6eeb-4f48-8890-de55454bb136"];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Unread {
@@ -21,42 +20,39 @@ pub struct Unread {
     pub count: usize,
 }
 
-/// The number in what a button says: not the one of a shortcut such as "(Ctrl+2)".
-fn number(s: &str) -> Option<usize> {
-    s.split_whitespace().map(|t| t.trim_matches(|c: char| "().,:;[]".contains(c))).find_map(|t| match t.strip_suffix('+') {
-        Some(t) => t.parse::<usize>().ok().map(|n| n + 1),
-        None => t.parse().ok(),
-    })
+/// "Unread message Chat …". Only known for Teams in English.
+fn unread(label: &str) -> bool {
+    label.split_whitespace().next() == Some("Unread")
 }
 
 struct Reader {
     ui: IUIAutomation,
-    any: IUIAutomationCondition,
-    /// The window and its buttons, so that they are not searched for each time.
-    known: Option<(isize, Vec<IUIAutomationElement>)>,
+    trees: IUIAutomationCondition,
+    rows: IUIAutomationCondition,
+    /// Fetches all labels at once.
+    labels: IUIAutomationCacheRequest,
+    /// The window and its list, so that it is not searched for each time.
+    known: Option<(isize, IUIAutomationElement)>,
 }
 impl Reader {
     fn new() -> Result<Self> {
         unsafe {
             let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
-            Ok(Self { any: ui.CreateTrueCondition()?, ui, known: None })
+            let of = |kind: UIA_CONTROLTYPE_ID| ui.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(kind.0));
+            let labels = ui.CreateCacheRequest()?;
+            labels.AddProperty(UIA_NamePropertyId)?;
+            Ok(Self { trees: of(UIA_TreeControlTypeId)?, rows: of(UIA_TreeItemControlTypeId)?, labels, ui, known: None })
         }
     }
-    fn count(&self, b: &IUIAutomationElement) -> Result<usize> {
+    /// `None` for a list without rows: it is gone, or not there yet.
+    fn count(&self, tree: &IUIAutomationElement) -> Option<usize> {
         unsafe {
-            if let Some(n) = number(&b.CurrentName()?.to_string()) {
-                return Ok(n);
-            }
-            let inside = b.FindAll(TreeScope_Descendants, &self.any)?;
-            for i in 0..inside.Length()? {
-                if let Some(n) = number(&inside.GetElement(i)?.CurrentName()?.to_string()) {
-                    return Ok(n);
-                }
-            }
-            Ok(0)
+            let rows = tree.FindAllBuildCache(TreeScope_Descendants, &self.rows, &self.labels).ok()?;
+            let n = rows.Length().ok().filter(|n| *n > 0)?;
+            Some((0..n).filter(|i| rows.GetElement(*i).and_then(|r| r.CachedName()).is_ok_and(|s| unread(&s.to_string()))).count())
         }
     }
-    /// `None` while Teams has nothing to say, for example because it is still starting.
+    /// `None` while Teams has nothing to say: it is starting, or shows something else than the chats.
     fn read(&mut self) -> Option<Unread> {
         unsafe {
             let mut open = vec![];
@@ -69,20 +65,16 @@ impl Reader {
                 self.known = None;
                 return Some(Unread::default());
             }
-            if let Some((window, buttons)) = self.known.take().filter(|k| open.iter().any(|h| id(*h) == k.0)) {
-                // A mention is in both places, so the numbers are not added up.
-                if let Ok(all) = buttons.iter().map(|b| self.count(b)).collect::<Result<Vec<_>>>() {
-                    self.known = Some((window, buttons));
-                    return Some(Unread { window, count: all.into_iter().max().unwrap_or(0) });
+            if let Some((window, tree)) = self.known.take().filter(|k| open.iter().any(|h| id(*h) == k.0)) {
+                if let Some(count) = self.count(&tree) {
+                    self.known = Some((window, tree));
+                    return Some(Unread { window, count });
                 }
             }
             for h in open {
-                let Ok(root) = self.ui.ElementFromHandle(h) else { continue };
-                let find = |name: &str| root.FindFirst(TreeScope_Descendants, &self.ui.CreatePropertyCondition(UIA_AutomationIdPropertyId, &VARIANT::from(name))?);
-                let buttons: Vec<_> = BUTTONS.iter().filter_map(|b| find(b).ok()).collect();
-                if !buttons.is_empty() {
-                    let count = buttons.iter().filter_map(|b| self.count(b).ok()).max().unwrap_or(0);
-                    self.known = Some((id(h), buttons));
+                let Ok(tree) = self.ui.ElementFromHandle(h).and_then(|root| root.FindFirst(TreeScope_Descendants, &self.trees)) else { continue };
+                if let Some(count) = self.count(&tree) {
+                    self.known = Some((id(h), tree));
                     return Some(Unread { window: id(h), count });
                 }
             }
@@ -98,11 +90,13 @@ pub fn watch(post: Post<Unread>) {
         let Ok(mut r) = Reader::new() else { return };
         let mut last = Unread::default();
         loop {
+            // While the list is not on show, the last number stands.
             if let Some(now) = r.read().filter(|n| *n != last) {
                 last = now;
                 post(now);
             }
-            std::thread::sleep(Duration::from_secs(4));
+            // Searching the whole window costs more than looking at a list that is known.
+            std::thread::sleep(Duration::from_secs(if r.known.is_some() { 4 } else { 12 }));
         }
     });
 }
@@ -111,12 +105,10 @@ pub fn watch(post: Post<Unread>) {
 mod tests {
     use super::*;
     #[test]
-    fn the_number_is_found_in_what_the_button_says() {
-        assert_eq!(number("Chat"), None);
-        assert_eq!(number("Chat (Ctrl+2)"), None);
-        assert_eq!(number("Chat (Ctrl+2) 3 unread"), Some(3));
-        assert_eq!(number("Activity, 12 new notifications."), Some(12));
-        assert_eq!(number("99+"), Some(100));
+    fn only_the_first_word_counts() {
+        assert!(unread("Unread message Chat Ada Nowak"));
+        assert!(!unread("Chat Ada Nowak: Unread books are the best"));
+        assert!(!unread(""));
     }
     /// Needs Teams.
     #[test]
@@ -126,7 +118,7 @@ mod tests {
         let mut r = Reader::new().unwrap();
         for _ in 0..3 {
             let t = std::time::Instant::now();
-            println!("{:?} buttons {:?} in {:?}", r.read(), r.known.as_ref().map(|k| k.1.len()), t.elapsed());
+            println!("{:?} list known {} in {:?}", r.read(), r.known.is_some(), t.elapsed());
         }
     }
 }
