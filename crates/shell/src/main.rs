@@ -77,6 +77,7 @@ fn main() {
         "--guard" => guard::detach(arg(1).parse().unwrap_or(0)),
         "--watch" => guard::watch(arg(1).parse().unwrap_or(0)),
         "--restore" => {
+            app::give_banners();
             parts::give_folders();
             taskbar::restore();
         }

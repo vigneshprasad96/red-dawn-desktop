@@ -209,6 +209,7 @@ pub fn uninstall() -> Done {
     let to = home().join("smooth-desktop.exe");
     call(Call::Quit);
     std::thread::sleep(Duration::from_millis(1500));
+    crate::app::give_banners();
     crate::parts::give_folders();
     taskbar::restore();
     set_autostart(false)?;

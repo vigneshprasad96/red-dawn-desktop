@@ -252,6 +252,11 @@ pub struct App {
     quit: bool,
 }
 
+const BANNERS: &str = "banners.txt";
+/// Windows shows its notifications itself again.
+pub fn give_banners() {
+    os::banners::show(&file(BANNERS));
+}
 pub fn file(name: &str) -> PathBuf {
     util::data_dir().join(name)
 }
@@ -1433,6 +1438,7 @@ impl App {
     /// Hide the taskbar, take the keys: whatever the settings say.
     pub fn take_over(&mut self) {
         self.take_keys();
+        self.banners();
         let g = &self.st.cfg.general;
         let on = !self.run.trial;
         if on {
@@ -2010,6 +2016,22 @@ impl App {
         }
         // The apps on the bar show how many wait.
         self.dirty |= topic::NOTES | topic::APPS;
+        self.banners();
+    }
+    /// Say everything once: in the pill, or in the corner where Windows does.
+    fn banners(&self) {
+        if self.run.trial {
+            return;
+        }
+        let a = &self.st.cfg.alerts;
+        if a.in_pill && !a.windows_banners && !self.off() && !self.st.notes_denied {
+            let mut senders: Vec<_> = self.st.notes.iter().map(|n| n.aumid.clone()).collect();
+            senders.sort();
+            senders.dedup();
+            os::banners::hide(&file(BANNERS), &senders);
+        } else {
+            give_banners();
+        }
     }
     pub fn quiet(&self) -> bool {
         self.st.cfg.alerts.do_not_disturb || self.st.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none())
@@ -2290,7 +2312,7 @@ impl App {
         }
         let g = |c: &Config| {
             let g = &c.general;
-            ((g.own_files, g.own_tasks, g.own_desktop), g.find_key, g.replace_taskbar, g.win_key, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, c.home.notifications, c.bar.reserve_space, c.bar.hide)
+            ((g.own_files, g.own_tasks, g.own_desktop), g.find_key, g.replace_taskbar, g.win_key, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, (c.home.notifications, c.alerts.in_pill, c.alerts.windows_banners), c.bar.reserve_space, c.bar.hide)
         };
         if g(&was) != g(&now) {
             self.take_over();
@@ -2376,6 +2398,7 @@ impl App {
         tray::stop();
         self.screens.clear();
         if !self.run.trial {
+            give_banners();
             crate::parts::give_folders();
             taskbar::give_back(Duration::from_secs(2));
         }

@@ -43,6 +43,7 @@ pub fn watch(pid: u32) {
     };
     // The next copy may be there already. It looks after the taskbar itself.
     if !running() {
+        crate::app::give_banners();
         crate::parts::give_folders();
         taskbar::restore();
     }

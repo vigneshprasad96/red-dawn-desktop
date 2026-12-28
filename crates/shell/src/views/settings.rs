@@ -339,7 +339,7 @@ fn rows(l: &mut List, p: Page) {
             if st.notes_denied {
                 l.button(tr("Windows is not sharing notifications"), tr("Allow access in Windows settings"), tr("Open settings"), Act::Url("ms-settings:privacy-notifications".into()));
             }
-            l.button(tr("Windows shows its own banners too"), tr("You can switch them off there"), tr("Open settings"), Act::Url("ms-settings:notifications".into()));
+            l.toggle(tr("Windows shows its own banners too"), "", cfg.alerts.windows_banners, |c| c.alerts.windows_banners ^= true);
         }
         Page::Keys => {
             l.section(tr("Taken over from Windows"));

@@ -31,6 +31,8 @@ It is one native program written in Rust, drawn by the compositor that Windows i
 
 - **Unread counts.** Every app on the bar shows how many notifications wait. Microsoft Teams keeps its notifications to itself, so its number is read from
   the labels of its own Chat and Activity buttons. Nothing else in Teams is looked at, and nothing leaves the computer.
+- **Everything is said once.** While the pill shows notifications, the banners of Windows are off, and they are back when you quit. Those that ask something
+  or are about safety stay. *Settings → Notifications* has the switch.
 - **Desktops.** A button on the bar says which virtual desktop of Windows is on the screen, and shows them all: go to one, add, rename or close them, or drag
   windows from one to another.
 - **Cards on the desktop.** The day in large type, what is unread, the music and how the computer is doing. *Settings → Appearance* has the switch.
