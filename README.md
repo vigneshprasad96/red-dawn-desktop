@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="Smooth Desktop: the glass of the bar takes the colours of four wallpapers"></p>
 <h1 align="center">Red Dawn Desktop</h1>
-<p align="center">A changed version of <a href="https://github.com/laroping/smooth-desktop">Smooth Desktop</a>, with unread counts, workspaces and cards on the desktop.<br>In the program itself, and below, it still goes by that name.</p>
+<p align="center">A changed version of <a href="https://github.com/laroping/smooth-desktop">Smooth Desktop</a>, with unread counts, a button for all desktops and cards on the desktop.<br>In the program itself, and below, it still goes by that name.</p>
 <p align="center">A calm, fast desktop for Windows 11: a floating glass bar, Start, quick search, a file explorer and a task manager.<br>One file. Everything is undone the moment you quit.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/Windows%2011-x64-5aa8ff" alt="Windows 11, x64">
@@ -31,7 +31,8 @@ It is one native program written in Rust, drawn by the compositor that Windows i
 
 - **Unread counts.** Every app on the bar shows how many notifications wait. Microsoft Teams keeps its notifications to itself, so its number is read from
   the labels of its own Chat and Activity buttons. Nothing else in Teams is looked at, and nothing leaves the computer.
-- **Workspaces.** The virtual desktops of Windows by name on the bar: click one to go there. The names are `workspaces` under `[bar]` in `config.toml`.
+- **Desktops.** A button on the bar says which virtual desktop of Windows is on the screen, and shows them all: go to one, add, rename or close them, or drag
+  windows from one to another.
 - **Cards on the desktop.** The day in large type, what is unread, the music and how the computer is doing. *Settings → Appearance* has the switch.
 - **[RustyFiles](https://github.com/gelenmedya/rustyfiles)** opens folders when it is installed. Without it, the built-in explorer does.
 - Builds with the MinGW toolchain too, and updates come from this repository.
@@ -200,7 +201,7 @@ computer and nothing else. It can be switched off, and leaves out what password 
 
 ## Known limits
 
-- Workspaces use the virtual desktops of Windows, through its own shortcuts. Win+Tab stays with Windows.
+- The view with all virtual desktops is that of Windows, the same as Win+Tab.
 - Teams only says its number while its window exists, and counts a mention in a chat once.
 - While a program that runs as administrator is in front, Windows keeps its keys from normal programs. `smooth-desktop --keys-install` sets up a small helper with
   administrator rights that passes them on; `--keys-remove` takes it away. It is not updated by itself.

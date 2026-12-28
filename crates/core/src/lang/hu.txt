@@ -541,5 +541,5 @@ Auto-update asks GitHub for new versions. Nothing about you is sent. It can be s
 Battery = Akkumulátor
 Nothing new = Nincs újdonság
 This PC = Ez a gép
-Workspaces = Munkaterületek
+Desktops = Munkaterületek
 Cards on the desktop = Kártyák az asztalon

@@ -79,7 +79,7 @@ pub fn draw(ui: &mut Ui, i: Island) {
         s.take = st.shot.map(|s| s.id).filter(|_| i == Island::Pill && st.pill() == Pill::Shot);
         // Without words on it, it says them when pointed at.
         s.tip = match i {
-            Island::ShowDesktop => Some(s.label.clone()),
+            Island::ShowDesktop | Island::Workspaces => Some(s.label.clone()),
             _ => None,
         };
     }
@@ -90,6 +90,7 @@ pub fn draw(ui: &mut Ui, i: Island) {
 fn detail(st: &State, i: Island) -> String {
     let s = &st.stats;
     match i {
+        Island::Workspaces => format!("{}/{}", st.desktops.0 + 1, st.desktops.1),
         Island::Memory if s.mem_total > 0 => format!("{}, {}", percent(s.mem_used as f32 / s.mem_total as f32), bytes(s.mem_used)),
         Island::Cpu => percent(s.cpu),
         Island::Disk => s.disks.first().map_or(String::new(), |d| match st.cfg.bar.disk {
@@ -147,7 +148,8 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
-        Island::Status | Island::Apps | Island::Tray | Island::Workspaces => None,
+        Island::Workspaces => Some((super::settings::island_name(i).into(), Act::Desktops)),
+        Island::Status | Island::Apps | Island::Tray => None,
     }
 }
 
@@ -260,27 +262,6 @@ fn tray(f: &mut Flow, st: &State, ctx: Ctx) {
     f.gap(5.0);
 }
 
-/// Every virtual desktop by name, the one on the screen filled in. A click goes there, and makes it if it is not there yet.
-fn workspaces(f: &mut Flow, st: &State) {
-    let c = f.c;
-    f.gap(5.0);
-    for (n, name) in st.workspaces().into_iter().enumerate() {
-        let here = n == st.desktops.0;
-        // As wide in either state, so that nothing moves when switching.
-        let w = f.sh.measure(&name, 13.0, 600, None).0.ceil() + 24.0;
-        f.add(w, |ui, r| {
-            let q = r.center(r.w, 30.0);
-            if here {
-                ui.p.fill(q, 15.0, c.accent);
-            }
-            ui.center(&name, q, 13.0, 600, if here { c.on_accent } else if n < st.desktops.1 { c.text } else { c.dim });
-            let s = ui.spot(q, &name, 15.0, Act::Workspace(n));
-            s.alt = Act::Open(What::Menu(Menu::Bar));
-        });
-    }
-    f.gap(5.0);
-}
-
 fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
     let c = f.c;
     let day = Date::of(st.now);
@@ -288,7 +269,6 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Pill => return pill(f, st),
         Island::Apps => return apps(f, st, ctx),
         Island::Tray => return tray(f, st, ctx),
-        Island::Workspaces => return workspaces(f, st),
         Island::ShowDesktop => return f.add(H, |ui, r| ui.p.icon(g::SCREEN, r, 18.0, c.text)),
         Island::Status => {
             f.gap(4.0);
@@ -345,6 +325,12 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
     }
     f.gap(10.0);
     match i {
+        // Where one is among the virtual desktops. A click shows them all.
+        Island::Workspaces => {
+            f.icon(g::DESKTOPS, 16.0, c.text);
+            f.gap(8.0);
+            f.sized(&format!("{}/{}", st.desktops.0 + 1, st.desktops.1), "8/8", 13.0, 600, c.text);
+        }
         Island::Memory => {
             let s = &st.stats;
             let v = if s.mem_total > 0 { s.mem_used as f32 / s.mem_total as f32 } else { 0.0 };

@@ -198,8 +198,6 @@ pub struct Bar {
     pub hidden_apps: Vec<String>,
     pub icons: BTreeMap<String, String>,
     pub start_pins: Option<Vec<String>>,
-    /// What the virtual desktops of Windows are called on the bar, in their order.
-    pub workspaces: Vec<String>,
     /// Persistent notification icon identities, in the order they were pinned.
     pub tray_pins: Vec<String>,
 }
@@ -324,7 +322,6 @@ impl Default for Bar {
         Self {
             edge: Edge::Bottom,
             order: vec![Workspaces, Disk, Memory, Cpu, Status, Pill, Apps],
-            workspaces: ["Build", "Research", "Talk"].map(String::from).to_vec(),
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,

@@ -544,5 +544,5 @@ Auto-update asks GitHub for new versions. Nothing about you is sent. It can be s
 Battery = Bateria
 Nothing new = Nada de novo
 This PC = Este computador
-Workspaces = Espaços de trabalho
+Desktops = Espaços de trabalho
 Cards on the desktop = Cartões na área de trabalho

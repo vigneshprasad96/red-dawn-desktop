@@ -544,5 +544,5 @@ Auto-update asks GitHub for new versions. Nothing about you is sent. It can be s
 Battery = Pin
 Nothing new = Không có gì mới
 This PC = Máy tính này
-Workspaces = Không gian làm việc
+Desktops = Không gian làm việc
 Cards on the desktop = Thẻ trên màn hình nền

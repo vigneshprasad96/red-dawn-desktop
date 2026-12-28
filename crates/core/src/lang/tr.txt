@@ -543,5 +543,5 @@ Auto-update asks GitHub for new versions. Nothing about you is sent. It can be s
 Battery = Pil
 Nothing new = Yeni bir şey yok
 This PC = Bu bilgisayar
-Workspaces = Çalışma alanları
+Desktops = Çalışma alanları
 Cards on the desktop = Masaüstündeki kartlar

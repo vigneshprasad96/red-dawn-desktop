@@ -541,5 +541,5 @@ Auto-update asks GitHub for new versions. Nothing about you is sent. It can be s
 Battery = Baterie
 Nothing new = Nic nového
 This PC = Tento počítač
-Workspaces = Pracovní plochy
+Desktops = Pracovní plochy
 Cards on the desktop = Karty na ploše

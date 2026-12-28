@@ -1,13 +1,13 @@
 # Changes
 
-## 1.1.0
+## 1.2.0
 
 The first version of Red Dawn Desktop, made from Smooth Desktop 1.0.0.
 
 ### New
 
 - The number of waiting notifications on every app of the bar, also for Microsoft Teams.
-- Workspaces: the virtual desktops of Windows by name, on the bar.
+- A button on the bar that says which virtual desktop is on the screen and shows them all.
 - The day, unread notifications, music and the state of the computer on the desktop.
 - Folders open in RustyFiles when it is installed.
 

@@ -373,33 +373,10 @@ fn mask_key() -> bool {
 fn press(v: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: v, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: OURS, ..Default::default() } } }
 }
-/// Go from one virtual desktop to another with the shortcuts of Windows, making those that are missing.
-/// There is no other way that is documented and works in every version.
-pub fn to_desktop(at: usize, count: usize, to: usize) {
-    let (key, times) = if to >= count {
-        (VK_D, to + 1 - count)
-    } else if to < at {
-        (VK_LEFT, at - to)
-    } else {
-        (VK_RIGHT, to - at)
-    };
-    if times == 0 || times > 9 {
-        return;
-    }
-    let tap = |up: bool| {
-        let mut i = press(key, up);
-        if key != VK_D {
-            unsafe { i.Anonymous.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY };
-        }
-        i
-    };
-    let mut all = vec![press(VK_CONTROL, false), press(VK_LWIN, false)];
-    for _ in 0..times {
-        all.extend([tap(false), tap(true)]);
-    }
-    all.extend([press(VK_LWIN, true), press(VK_CONTROL, true)]);
+/// The view of Windows with all windows and virtual desktops. No other program may move windows from one to another.
+pub fn task_view() {
     unsafe {
-        SendInput(&all, size_of::<INPUT>() as i32);
+        SendInput(&[press(VK_LWIN, false), press(VK_TAB, false), press(VK_TAB, true), press(VK_LWIN, true)], size_of::<INPUT>() as i32);
     }
 }
 /// Press Ctrl+V for the user.

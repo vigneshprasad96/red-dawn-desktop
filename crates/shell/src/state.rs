@@ -159,8 +159,8 @@ pub enum Act {
     EndProcess(u32),
     Window(isize),
     ShowDesktop,
-    /// Go to a virtual desktop, counted from 0.
-    Workspace(usize),
+    /// All virtual desktops at once, to go to one, make, name or close them.
+    Desktops,
     CloseWindow(isize),
     OpenPlayer,
     Media(os::media::Cmd),
@@ -654,11 +654,6 @@ impl State {
         v.extend(self.own.iter().enumerate().filter(|(_, e)| e.start >= a && e.start < b).map(|(i, e)| (e.start, e.start, e.title.clone(), String::new(), Some(i))));
         v.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.cmp(&b.2)));
         v
-    }
-    /// The names on the bar: those from the settings, and a number for any other virtual desktop.
-    pub fn workspaces(&self) -> Vec<String> {
-        let names = &self.cfg.bar.workspaces;
-        (0..names.len().max(self.desktops.1)).map(|n| names.get(n).filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| (n + 1).to_string())).collect()
     }
     /// The app on the bar that is Teams.
     pub fn teams_app(&self) -> &str {

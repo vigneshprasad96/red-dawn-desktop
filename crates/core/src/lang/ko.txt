@@ -542,5 +542,5 @@ Auto-update asks GitHub for new versions. Nothing about you is sent. It can be s
 Battery = 배터리
 Nothing new = 새 알림 없음
 This PC = 내 PC
-Workspaces = 작업 공간
+Desktops = 작업 공간
 Cards on the desktop = 바탕 화면 카드
