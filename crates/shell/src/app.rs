@@ -133,6 +133,7 @@ pub struct Services {
     pub net: Sender<net::Cmd>,
     /// While something needs them.
     pub notes: Option<Sender<notify::Cmd>>,
+    pub teams: Sender<isize>,
     pub light: Sender<power::Cmd>,
     pub power: Sender<power::Pick>,
     pub stats: Sender<StatsAsk>,
@@ -293,6 +294,7 @@ impl App {
             media: media::start(link.post(Msg::Track), link.post(Msg::Players)),
             net: net::start(link.post(Msg::Net)),
             notes: st.cfg.reads_notifications().then(|| notify::start(link.post(Msg::Notes), file("dismissed.txt"))),
+            teams: os::teams::watch(link.post(Msg::Teams)),
             light: power::brightness(link.post(Msg::Screens)),
             power: power::schemes(link.post(Msg::Schemes)),
             stats: jobs::stats(&link),
@@ -377,7 +379,6 @@ impl App {
         // Everything else arrives while the bar is already there.
         wins::watch(a.link.post(Msg::Windows));
         os::privacy::watch(a.link.post(Msg::InUse));
-        os::teams::watch(a.link.post(Msg::Teams));
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
         a.refresh_apps();
         a.wallpaper();
@@ -1029,9 +1030,18 @@ impl App {
             }
             Msg::Notes(e) => self.notes(e),
             Msg::Tray(e) => self.tray(e),
-            Msg::Teams(n) => {
+            Msg::Teams(os::teams::Event::Unread(n)) => {
                 self.st.teams = n;
                 self.dirty |= topic::APPS;
+            }
+            Msg::Teams(os::teams::Event::Message { title, body }) => {
+                let aumid = self.st.teams_app().to_string();
+                if !self.st.cfg.alerts.muted.contains(&aumid) {
+                    self.toast(notify::Note { id: 0, app: self.st.app_name(&aumid), aumid, title, body, at: util::now(), face: None, link: None });
+                }
+            }
+            Msg::Windows(wins::Change::Teams(h)) => {
+                let _ = self.to.teams.send(h);
             }
             Msg::Windows(wins::Change::List) => self.after(Tick::Windows, 40),
             Msg::Windows(wins::Change::Foreground) => {
@@ -2024,7 +2034,9 @@ impl App {
             return;
         }
         let a = &self.st.cfg.alerts;
-        if a.in_pill && !a.windows_banners && !self.off() && !self.st.notes_denied {
+        let ours = a.in_pill && !a.windows_banners && !self.off();
+        os::teams::CLOSE.store(ours, Relaxed);
+        if ours && !self.st.notes_denied {
             let mut senders: Vec<_> = self.st.notes.iter().map(|n| n.aumid.clone()).collect();
             senders.sort();
             senders.dedup();

@@ -30,7 +30,7 @@ It is one native program written in Rust, drawn by the compositor that Windows i
 ## What this version adds
 
 - **Unread counts.** Every app on the bar shows how many notifications wait. Microsoft Teams keeps its notifications to itself, so its unread
-  chats are counted in its own list. Only the first word of each label there matters, only the number is kept, and nothing leaves the computer.
+  chats are counted in its own list, and what its pop-ups say goes to the pill. Nothing of that is written down or leaves the computer.
 - **Everything is said once.** While the pill shows notifications, the banners of Windows are off, and they are back when you quit. Those that ask something
   or are about safety stay. *Settings → Notifications* has the switch.
 - **Desktops.** A button on the bar says which virtual desktop of Windows is on the screen, and shows them all: go to one, add, rename or close them, or drag
@@ -204,8 +204,8 @@ computer and nothing else. It can be switched off, and leaves out what password 
 ## Known limits
 
 - The view with all virtual desktops is that of Windows, the same as Win+Tab.
-- For Teams it is the number of unread chats, not of messages, and only with Teams in English. It is brought up to date while the list of chats is on show in Teams;
-  in its calendar, for example, the last number stands.
+- For Teams it is the number of unread chats, not of messages, and only with Teams in English. While Teams is minimised its list stands still, so the
+  senders of new pop-ups are added until it is opened. Its pop-ups about calls and meetings, and any with an unknown button, stay as they are.
 - While a program that runs as administrator is in front, Windows keeps its keys from normal programs. `smooth-desktop --keys-install` sets up a small helper with
   administrator rights that passes them on; `--keys-remove` takes it away. It is not updated by itself.
 - Archives other than ZIP open in the program you have for them.
