@@ -1,5 +1,21 @@
 # Changes
 
+## 1.1.0
+
+The first version of Red Dawn Desktop, made from Smooth Desktop 1.0.0.
+
+### New
+
+- The number of waiting notifications on every app of the bar, also for Microsoft Teams.
+- Workspaces: the virtual desktops of Windows by name, on the bar.
+- The day, unread notifications, music and the state of the computer on the desktop.
+- Folders open in RustyFiles when it is installed.
+
+### Changed
+
+- Updates come from the repository that built the program.
+- It can be built with the MinGW toolchain.
+
 ## 1.0.0
 
 The first version of Smooth Desktop. It starts from Smooth 0.6.0 and the explorer and task manager of WinRust, and makes one program of them.

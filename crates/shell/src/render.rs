@@ -57,6 +57,17 @@ pub fn run(args: &[String]) -> Result<()> {
             };
             return layers(&gfx, staged, icons, &dir, &names, scale);
         }
+        if name == "cards" {
+            let (w, h) = (984.0, 480.0);
+            let px = gfx.offscreen((w * scale) as u32, (h * scale) as u32, scale, |p| {
+                if let Some(b) = &st.wallpaper {
+                    p.image(b, rect(-468.0, -88.0, 1920.0, 1920.0 * b.h as f32 / b.w as f32), 0.0, 1.0);
+                }
+                crate::cards::paint(p, &st)
+            })?;
+            let out = args.get(1).map_or("out.png", |s| s.as_str());
+            return os::image::save_png(std::path::Path::new(out), &Pixels { w: (w * scale) as u32, h: (h * scale) as u32, bgra: px });
+        }
         let Some(list) = pick(&mut st, name) else {
             eprintln!("unknown view: {name}");
             std::process::exit(2);
@@ -474,7 +485,7 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32) -> Result<(u32, u
 fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     let mut cfg = Config::default();
     cfg.general.name = "Ada".into();
-    cfg.bar.order = vec![Island::Wallpaper, Island::Github, Island::Cpu, Island::Memory, Island::Status, Island::Pill, Island::Apps, Island::Disk, Island::ShowDesktop];
+    cfg.bar.order = vec![Island::Workspaces, Island::Wallpaper, Island::Github, Island::Cpu, Island::Memory, Island::Status, Island::Pill, Island::Apps, Island::Disk, Island::ShowDesktop];
     cfg.weather.town = Some(Town { name: "Kraków".into(), region: "Małopolskie, Polska".into(), lat: 50.0, lon: 20.0 });
     cfg.feeds.github = "ada".into();
     cfg.bar.hidden_apps = vec!["Hidden".into()];
@@ -482,6 +493,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     let day = Date::new(2026, 5, 14);
     (st.now, st.day) = (day.at(16 * 60 + 29), day);
     st.user = "Ada Nowak".into();
+    st.desktops = (0, 3);
     let picture = match wall {
         Some(f) => os::image::load(f, if accent.is_some() { 4096 } else { 480 }).ok(),
         None => None,

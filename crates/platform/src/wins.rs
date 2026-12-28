@@ -63,6 +63,24 @@ fn cloaked(h: HWND) -> bool {
     }
     v != 0
 }
+/// Which virtual desktop is on the screen, and how many there are. Windows writes it down once there is more than one.
+pub fn desktops() -> (usize, usize) {
+    const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops";
+    let read = |name| crate::util::reg_bytes(HKEY_CURRENT_USER, KEY, name).unwrap_or_default();
+    place(&read("VirtualDesktopIDs"), &read("CurrentVirtualDesktop"))
+}
+fn place(all: &[u8], current: &[u8]) -> (usize, usize) {
+    let n = all.chunks_exact(16).position(|id| id == current).unwrap_or(0);
+    (n, (all.len() / 16).max(1))
+}
+#[cfg(test)]
+#[test]
+fn the_desktop_on_the_screen_is_found() {
+    let all: Vec<u8> = [[1u8; 16], [2; 16], [3; 16]].concat();
+    assert_eq!(place(&all, &[2; 16]), (1, 3));
+    assert_eq!(place(&all, &[9; 16]), (0, 3));
+    assert_eq!(place(&[], &[]), (0, 1));
+}
 /// Open, but on another virtual desktop: Windows hides those the same way as windows that were closed for show.
 pub fn elsewhere(h: isize) -> bool {
     use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};

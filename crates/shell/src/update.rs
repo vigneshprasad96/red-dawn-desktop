@@ -92,6 +92,9 @@ pub fn clean(all: bool) {
 
 pub fn look(link: &Link) {
     let link = link.clone();
+    if !release::published() {
+        return link.send(Msg::Release(Answer::Nothing));
+    }
     thread("update", move || {
         link.send(Msg::Release(match web::get(&format!("https://api.github.com/repos/{REPO}/releases/latest")) {
             Ok(t) => release::read(&t).map_or(Answer::Nothing, Answer::Newest),

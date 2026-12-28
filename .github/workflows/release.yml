@@ -1,0 +1,24 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag has to be the version
+        shell: bash
+        run: grep -q "^version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: rustup update stable --no-self-update && rustup default stable
+      # The program looks for updates in the repository that built it: see crates/core/src/release.rs.
+      - run: cargo build --release --locked -p smooth-shell
+      - run: target\release\smooth-desktop.exe --version
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" target/release/smooth-desktop.exe --title "$GITHUB_REF_NAME" --generate-notes

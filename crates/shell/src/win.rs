@@ -368,6 +368,42 @@ pub fn pair(x: i32, y: i32, w: i32, h: i32) -> Result<(isize, isize)> {
         Ok((id(show), id(input)))
     }
 }
+/// A window under all others that shows a picture and lets every click through.
+pub fn below() -> Result<isize> {
+    unsafe {
+        let hi = GetModuleHandleW(None)?;
+        let style = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED;
+        let h = CreateWindowExW(style, CLASS, w!(""), WS_POPUP, 0, 0, 1, 1, None, None, Some(hi.into()), None)?;
+        let _ = SetPropW(h, w!("NonRudeHWND"), Some(HANDLE(1 as _)));
+        Ok(id(h))
+    }
+}
+/// Fill such a window with premultiplied pixels (`bgra`, `size` large) and put it `at` that point of the desktop.
+pub fn show_picture(h: isize, at: (i32, i32), size: (i32, i32), px: &[u8]) -> Result<()> {
+    if size.0 <= 0 || size.1 <= 0 || px.len() != size.0 as usize * size.1 as usize * 4 {
+        return Err(E_INVALIDARG.into());
+    }
+    unsafe {
+        let screen = GetDC(None);
+        let dc = CreateCompatibleDC(Some(screen));
+        let head = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: size.0, biHeight: -size.1, biPlanes: 1, biBitCount: 32, ..Default::default() };
+        let mut bits = std::ptr::null_mut();
+        let done = CreateDIBSection(Some(screen), &BITMAPINFO { bmiHeader: head, ..Default::default() }, DIB_RGB_COLORS, &mut bits, None, 0).and_then(|b| {
+            std::ptr::copy_nonoverlapping(px.as_ptr(), bits as *mut u8, px.len());
+            let old = SelectObject(dc, b.into());
+            let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+            let (to, size, from) = (POINT { x: at.0, y: at.1 }, SIZE { cx: size.0, cy: size.1 }, POINT::default());
+            let r = UpdateLayeredWindow(hwnd(h), Some(screen), Some(&to), Some(&size), Some(dc), Some(&from), COLORREF(0), Some(&blend), ULW_ALPHA);
+            SelectObject(dc, old);
+            let _ = DeleteObject(b.into());
+            r
+        });
+        let _ = DeleteDC(dc);
+        ReleaseDC(None, screen);
+        done?;
+        SetWindowPos(hwnd(h), Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW)
+    }
+}
 /// Move and resize a window without activating or redrawing it.
 pub fn place(h: isize, x: i32, y: i32, w: i32, h_px: i32) {
     unsafe {

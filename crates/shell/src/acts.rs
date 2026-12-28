@@ -129,6 +129,13 @@ impl App {
                 wins::activate(h);
             }
             Act::ShowDesktop => self.show_desktop(),
+            Act::Workspace(n) => {
+                self.close(false);
+                let (at, count) = wins::desktops();
+                smooth_platform::keys::to_desktop(at, count, n);
+                // Not every switch changes the windows, so look for oneself when it is done.
+                self.after(Tick::Windows, 400);
+            }
             Act::CloseWindow(h) => {
                 wins::close(h);
                 self.st.wins.retain(|x| x.hwnd != h);

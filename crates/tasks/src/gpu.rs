@@ -36,7 +36,8 @@ unsafe extern "system" {
     fn CreateDXGIFactory1(riid: *const Guid, out: *mut *mut c_void) -> i32;
 }
 
-#[link(name = "gdi32")]
+// Straight from the library: the MinGW linker finds two of these in dxgi, where Windows does not have them.
+#[link(name = "gdi32", kind = "raw-dylib")]
 unsafe extern "system" {
     fn D3DKMTOpenAdapterFromLuid(p: *mut OpenFromLuid) -> i32;
     fn D3DKMTQueryAdapterInfo(p: *mut QueryInfo) -> i32;

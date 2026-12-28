@@ -488,7 +488,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smooth-compose"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "miniz_oxide",
  "smooth-motion",
@@ -500,7 +500,7 @@ dependencies = [
 
 [[package]]
 name = "smooth-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -510,11 +510,11 @@ dependencies = [
 
 [[package]]
 name = "smooth-motion"
-version = "1.0.0"
+version = "1.1.0"
 
 [[package]]
 name = "smooth-platform"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "smooth-core",
  "windows",
@@ -524,14 +524,14 @@ dependencies = [
 
 [[package]]
 name = "smooth-shapes"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "smooth-shell"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "rtaskmgr-win32",
  "rust-explorer",

@@ -76,6 +76,7 @@ impl Engine {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Island {
+    Workspaces,
     Status,
     Pill,
     Apps,
@@ -92,6 +93,7 @@ pub enum Island {
 
 impl Island {
     pub const ALL: &'static [Island] = &[
+        Island::Workspaces,
         Island::Status,
         Island::Pill,
         Island::Apps,
@@ -168,6 +170,8 @@ pub struct Look {
     pub speed: MotionSpeed,
     pub marquee: bool,
     pub album_colour: bool,
+    /// The day and three cards on the desktop.
+    pub desk_cards: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -194,6 +198,8 @@ pub struct Bar {
     pub hidden_apps: Vec<String>,
     pub icons: BTreeMap<String, String>,
     pub start_pins: Option<Vec<String>>,
+    /// What the virtual desktops of Windows are called on the bar, in their order.
+    pub workspaces: Vec<String>,
     /// Persistent notification icon identities, in the order they were pinned.
     pub tray_pins: Vec<String>,
 }
@@ -308,6 +314,7 @@ impl Default for Look {
             speed: MotionSpeed::Normal,
             marquee: true,
             album_colour: true,
+            desk_cards: true,
         }
     }
 }
@@ -316,7 +323,8 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
-            order: vec![Disk, Memory, Cpu, Status, Pill, Apps],
+            order: vec![Workspaces, Disk, Memory, Cpu, Status, Pill, Apps],
+            workspaces: ["Build", "Research", "Talk"].map(String::from).to_vec(),
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,

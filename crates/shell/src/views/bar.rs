@@ -147,7 +147,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
-        Island::Status | Island::Apps | Island::Tray => None,
+        Island::Status | Island::Apps | Island::Tray | Island::Workspaces => None,
     }
 }
 
@@ -260,6 +260,27 @@ fn tray(f: &mut Flow, st: &State, ctx: Ctx) {
     f.gap(5.0);
 }
 
+/// Every virtual desktop by name, the one on the screen filled in. A click goes there, and makes it if it is not there yet.
+fn workspaces(f: &mut Flow, st: &State) {
+    let c = f.c;
+    f.gap(5.0);
+    for (n, name) in st.workspaces().into_iter().enumerate() {
+        let here = n == st.desktops.0;
+        // As wide in either state, so that nothing moves when switching.
+        let w = f.sh.measure(&name, 13.0, 600, None).0.ceil() + 24.0;
+        f.add(w, |ui, r| {
+            let q = r.center(r.w, 30.0);
+            if here {
+                ui.p.fill(q, 15.0, c.accent);
+            }
+            ui.center(&name, q, 13.0, 600, if here { c.on_accent } else if n < st.desktops.1 { c.text } else { c.dim });
+            let s = ui.spot(q, &name, 15.0, Act::Workspace(n));
+            s.alt = Act::Open(What::Menu(Menu::Bar));
+        });
+    }
+    f.gap(5.0);
+}
+
 fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
     let c = f.c;
     let day = Date::of(st.now);
@@ -267,6 +288,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Pill => return pill(f, st),
         Island::Apps => return apps(f, st, ctx),
         Island::Tray => return tray(f, st, ctx),
+        Island::Workspaces => return workspaces(f, st),
         Island::ShowDesktop => return f.add(H, |ui, r| ui.p.icon(g::SCREEN, r, 18.0, c.text)),
         Island::Status => {
             f.gap(4.0);
@@ -442,7 +464,11 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
             let on = t.windows.contains(&st.active);
             let alert = st.alert(t);
             let open = if t.windows.is_empty() { String::new() } else { format!(", {}", plural(t.windows.len() as u64, "window", "windows")) };
-            let s = ui.spot(r.center(38.0, 34.0), &format!("{name}{open}"), 11.0, Act::App(t.id.clone()));
+            let told = match st.waiting(&t.id) {
+                0 => String::new(),
+                n => format!(", {}: {n}", tr("Notifications")),
+            };
+            let s = ui.spot(r.center(38.0, 34.0), &format!("{name}{open}{told}"), 11.0, Act::App(t.id.clone()));
             s.alt = Act::Open(What::Menu(Menu::App(t.id.clone())));
             s.glow = None;
             s.tip = Some(name.clone());
@@ -455,6 +481,10 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 None => Drawn::Letter(name),
             };
             ui.out.sprites.push(Sprite { key: t.id.clone(), r: icon, draw, magnify: true });
+            let waiting = st.waiting(&t.id);
+            if waiting > 0 {
+                ui.out.sprites.push(Sprite { key: format!("count:{}", t.id), r: count_place(waiting, icon), draw: Drawn::Count(waiting), magnify: false });
+            }
             if !t.windows.is_empty() {
                 let w = if on {
                     16.0
@@ -476,7 +506,7 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     }
     if n < tasks.len() {
         f.add(SLOT, |ui, r| {
-            let alert = tasks[n..].iter().any(|t| st.alert(t));
+            let alert = tasks[n..].iter().any(|t| st.alert(t) || st.waiting(&t.id) > 0);
             ui.p.icon(g::MORE, r, 16.0, if alert { c.warn } else { c.dim });
             ui.spot(r.center(36.0, 32.0), tr("More apps"), 11.0, Act::Toggle(What::Widget(Island::Apps)));
         });

@@ -142,6 +142,8 @@ pub enum Drawn {
     /// Name to take a letter from while there is no icon.
     Letter(String),
     Dot(Color),
+    /// How many notifications wait.
+    Count(usize),
     /// The mark of Start.
     Mark,
 }
@@ -151,6 +153,7 @@ impl PartialEq for Drawn {
             (Drawn::Icon(a, x), Drawn::Icon(b, y)) => Rc::ptr_eq(a, b) && x == y,
             (Drawn::Letter(a), Drawn::Letter(b)) => a == b,
             (Drawn::Dot(a), Drawn::Dot(b)) => a == b,
+            (Drawn::Count(a), Drawn::Count(b)) => a == b,
             (Drawn::Mark, Drawn::Mark) => true,
             _ => false,
         }
@@ -414,11 +417,30 @@ pub fn letter(p: &Painter, c: &Palette, name: &str, r: Rect) {
     p.text(&l, r, Ui::style(r.h * 0.5, 600, c.dim, Align::Center));
 }
 
+pub fn count_text(n: usize) -> String {
+    if n > 99 {
+        "99+".into()
+    } else {
+        n.to_string()
+    }
+}
+/// The number at the upper right corner of an app's icon.
+pub fn count_place(n: usize, icon: Rect) -> Rect {
+    let (h, w) = (18.0, [18.0, 24.0, 30.0][count_text(n).len() - 1]);
+    rect((icon.right() + 6.0 - w).round(), (icon.y - 4.0).round(), w, h)
+}
+
 pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
     match d {
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
+        Drawn::Count(n) => {
+            p.fill(r, r.h / 2.0, c.solid);
+            let r = r.inset(1.5, 1.5);
+            p.fill(r, r.h / 2.0, c.accent);
+            p.text(&count_text(*n), r, Ui::style(r.h * 0.72, 700, c.on_accent, Align::Center));
+        }
         // Four drops around a point.
         Drawn::Mark => {
             for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {

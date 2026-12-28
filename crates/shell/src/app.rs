@@ -160,6 +160,7 @@ pub struct Run {
 
 pub struct App {
     pub gfx: Rc<Gfx>,
+    cards: crate::cards::Cards,
     pub st: State,
     pub motion: Motion,
     pub run: Run,
@@ -295,6 +296,7 @@ impl App {
         };
         let mut a = App {
             gfx,
+            cards: Default::default(),
             st,
             motion: Motion::default(),
             run,
@@ -370,6 +372,7 @@ impl App {
         // Everything else arrives while the bar is already there.
         wins::watch(a.link.post(Msg::Windows));
         os::privacy::watch(a.link.post(Msg::InUse));
+        os::teams::watch(a.link.post(Msg::Teams));
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
         a.refresh_apps();
         a.wallpaper();
@@ -489,6 +492,8 @@ impl App {
                 let _ = s.refresh(&self.st, self.motion, &self.shown, topic::ALL);
             }
         }
+        // The desktop can do without them, so a failure is no reason to stop.
+        let _ = self.cards.refresh(&self.gfx, &self.st, self.screens.first().map(|s| &s.m), self.st.cfg.look.desk_cards && !self.run.trial);
         let wanted: Vec<String> = self.st.wanted.borrow_mut().drain().collect();
         self.take_off();
         if std::mem::take(&mut self.reveal) {
@@ -1019,6 +1024,10 @@ impl App {
             }
             Msg::Notes(e) => self.notes(e),
             Msg::Tray(e) => self.tray(e),
+            Msg::Teams(n) => {
+                self.st.teams = n;
+                self.dirty |= topic::APPS;
+            }
             Msg::Windows(wins::Change::List) => self.after(Tick::Windows, 40),
             Msg::Windows(wins::Change::Foreground) => {
                 self.tray_foreground(false);
@@ -1500,6 +1509,11 @@ impl App {
     pub fn windows(&mut self) {
         let list = self.lister.list();
         let st = &mut self.st;
+        let desktops = wins::desktops();
+        if st.desktops != desktops {
+            st.desktops = desktops;
+            self.dirty |= topic::APPS;
+        }
         let apps: Vec<(&str, &str)> = st.apps.iter().map(|a| (a.id.as_str(), a.target.as_str())).collect();
         let mut owner = HashMap::new();
         let pinned = |id: &str| st.pins().iter().any(|p| p == id);
@@ -1994,7 +2008,8 @@ impl App {
                 }
             }
         }
-        self.dirty |= topic::NOTES;
+        // The apps on the bar show how many wait.
+        self.dirty |= topic::NOTES | topic::APPS;
     }
     pub fn quiet(&self) -> bool {
         self.st.cfg.alerts.do_not_disturb || self.st.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none())

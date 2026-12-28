@@ -159,6 +159,8 @@ pub enum Act {
     EndProcess(u32),
     Window(isize),
     ShowDesktop,
+    /// Go to a virtual desktop, counted from 0.
+    Workspace(usize),
     CloseWindow(isize),
     OpenPlayer,
     Media(os::media::Cmd),
@@ -330,6 +332,8 @@ pub struct State {
 
     pub apps: Vec<os::apps::App>,
     pub wins: Vec<os::wins::Win>,
+    /// Which virtual desktop is on the screen, and how many there are.
+    pub desktops: (usize, usize),
     /// Window → app id.
     pub owner: HashMap<isize, String>,
     pub names: HashMap<String, String>,
@@ -362,6 +366,7 @@ pub struct State {
     pub mode: Option<os::power::Mode>,
     pub plans: Vec<os::power::Plan>,
     pub in_use: os::privacy::InUse,
+    pub teams: os::teams::Unread,
 
     pub stats: os::stats::Stats,
     pub cpu: VecDeque<f32>,
@@ -433,10 +438,12 @@ impl State {
             user: String::new(),
             apps: vec![],
             wins: vec![],
+            desktops: (0, 1),
             owner: Default::default(),
             names: Default::default(),
             active: 0,
             attention: Default::default(),
+            teams: Default::default(),
             agents: None,
             tasks: vec![],
             order: vec![],
@@ -648,6 +655,23 @@ impl State {
         v.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.cmp(&b.2)));
         v
     }
+    /// The names on the bar: those from the settings, and a number for any other virtual desktop.
+    pub fn workspaces(&self) -> Vec<String> {
+        let names = &self.cfg.bar.workspaces;
+        (0..names.len().max(self.desktops.1)).map(|n| names.get(n).filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| (n + 1).to_string())).collect()
+    }
+    /// The app on the bar that is Teams.
+    pub fn teams_app(&self) -> &str {
+        self.owner.get(&self.teams.window).map_or(os::teams::APP, |a| a)
+    }
+    /// How many notifications of this app Windows still keeps, or what Teams says itself.
+    pub fn waiting(&self, app: &str) -> usize {
+        let notes = self.notes.iter().filter(|n| self.sender(n) == app).count();
+        if self.teams.count > 0 && self.teams_app() == app {
+            return notes.max(self.teams.count);
+        }
+        notes
+    }
     pub fn unread(&self) -> usize {
         self.notes.len()
     }
@@ -663,6 +687,23 @@ mod tests {
         assert_eq!(st.name(), "Ada Nowak");
         st.cfg.general.name = "Ola".into();
         assert_eq!(st.name(), "Ola");
+    }
+    #[test]
+    fn teams_says_itself_how_much_is_unread() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        st.teams = os::teams::Unread { window: 7, count: 4 };
+        assert_eq!((st.waiting(os::teams::APP), st.waiting("Mail")), (4, 0));
+        st.owner.insert(7, "teams".into());
+        assert_eq!((st.waiting("teams"), st.waiting(os::teams::APP)), (4, 0));
+    }
+    #[test]
+    fn every_app_counts_its_own_notifications() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        let note = |id, aumid: &str| os::notify::Note { id, app: String::new(), aumid: aumid.into(), title: String::new(), body: String::new(), at: 0, face: None, link: None };
+        st.notes = vec![note(1, "MSTeams_x!MSTeams"), note(2, "MSTeams_x!MSTeams"), note(3, "Mail")];
+        assert_eq!(["MSTeams_x!MSTeams", "Mail", "Other"].map(|a| st.waiting(a)), [2, 1, 0]);
+        st.notes.clear();
+        assert_eq!(st.waiting("MSTeams_x!MSTeams"), 0, "gone once they are read");
     }
     #[test]
     fn a_second_screen_shows_what_is_on_it() {

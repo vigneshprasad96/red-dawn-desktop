@@ -167,7 +167,15 @@ fn give(key: &str) {
 fn start(args: &str) -> bool {
     std::env::current_exe().is_ok_and(|exe| util::run(&exe.to_string_lossy(), args, false))
 }
+/// RustyFiles, where it is installed: folders open there instead of in the file manager in here.
+fn rusty() -> Option<String> {
+    let exe = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"rustyfiles\current\rustyfiles.exe");
+    exe.is_file().then(|| exe.to_string_lossy().into_owned())
+}
 pub fn open(files: bool, own: bool) {
+    if files && own && rusty().is_some_and(|exe| util::run(&exe, "", false)) {
+        return;
+    }
     if !(own && start(if files { FILES } else { TASKS }) || own && !files && rtaskmgr_win32::real_taskmgr("", true)) {
         util::run(if files { "explorer.exe" } else { "taskmgr.exe" }, "", false);
     }
@@ -284,7 +292,7 @@ pub fn on_desktop(what: usize, x: i32, y: i32) {
 pub fn folder(path: &str) -> bool {
     // An address is no path, and asking for one may take long.
     let p = std::path::Path::new(path);
-    p.is_absolute() && p.is_dir() && start(&format!("{FILES} {}", launch::quoted_arg(path)))
+    p.is_absolute() && p.is_dir() && (rusty().is_some_and(|exe| util::run(&exe, &launch::quoted_arg(path), false)) || start(&format!("{FILES} {}", launch::quoted_arg(path))))
 }
 pub fn reveal(path: &str) {
     if !start(&format!("{FILES} /select,\"{path}\"")) {
